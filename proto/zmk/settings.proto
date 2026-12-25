@@ -75,6 +75,8 @@ message Info {
     StorageState storage_state = 6;
     bool last_save_interrupted = 7;
     uint32 unreadable_records = 8;
+    // Microseconds the last load of saved settings kept the key thread busy
+    uint32 last_apply_us = 9;
 }
 
 // Fields 8 and 9 are kept for must hold and retro tap
