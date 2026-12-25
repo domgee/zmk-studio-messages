@@ -1,0 +1,156 @@
+syntax = "proto3";
+package zmk.settings;
+import "keymap.proto";
+
+message Request {
+    oneof request_type {
+        bool get_info = 1;
+        ReadSlotsRequest read_slots = 2;
+        WriteSlotRequest write_slot = 3;
+        ClearSlotRequest clear_slot = 4;
+        RestartRequest restart = 5;
+    }
+}
+
+message Response {
+    oneof response_type {
+        Info get_info = 1;
+        ReadSlotsResponse read_slots = 2;
+        WriteSlotResponse write_slot = 3;
+        ClearSlotResponse clear_slot = 4;
+        RestartResponse restart = 5;
+    }
+}
+
+enum FeatureId {
+    FEATURE_NONE = 0;
+    FEATURE_KEYMAP = 1;
+    FEATURE_COMBOS = 2;
+}
+
+enum StorageState {
+    STORAGE_READY = 0;
+    STORAGE_MOUNT_FAILED = 1;
+    STORAGE_NEWER_FORMAT = 2;
+    STORAGE_CORRUPT = 3;
+    STORAGE_MARKER_UNREADABLE = 4;
+}
+
+enum UsbState {
+    USB_UNKNOWN = 0;
+    USB_NOT_CONNECTED = 1;
+    USB_POWER_ONLY = 2;
+    USB_HOST = 3;
+}
+
+message Feature {
+    FeatureId id = 1;
+    uint32 format_version = 2;
+    uint32 slot_count = 3;
+}
+
+message Limits {
+    uint32 max_request_bytes = 1;
+    uint32 layer_count = 2;
+    uint32 combo_max_keys = 3;
+    uint32 combo_window_min_ms = 4;
+    uint32 combo_window_max_ms = 5;
+    uint32 combo_idle_max_ms = 6;
+}
+
+message Half {
+    uint32 id = 1;
+    string name = 2;
+    bool connected = 3;
+    bool can_restart = 4;
+    UsbState usb = 5;
+}
+
+message Info {
+    uint32 protocol_version = 1;
+    repeated Feature features = 2;
+    Limits limits = 3;
+    repeated Half halves = 4;
+    bool unsaved = 5;
+    StorageState storage_state = 6;
+    bool last_save_interrupted = 7;
+    uint32 unreadable_records = 8;
+}
+
+// Fields 8 and 9 are kept for must hold and retro tap
+message Combo {
+    repeated uint32 key_positions = 1;
+    zmk.keymap.BehaviorBinding binding = 2;
+    uint32 layer_mask = 3;
+    uint32 window_ms = 4;
+    uint32 idle_ms = 5;
+    bool release_on_last_key = 6;
+    bool enabled = 7;
+}
+
+message Slot {
+    uint32 slot = 1;
+    oneof record {
+        Combo combo = 2;
+    }
+}
+
+message ReadSlotsRequest {
+    FeatureId feature = 1;
+    uint32 start = 2;
+    uint32 count = 3;
+}
+
+enum ReadSlotsStatus {
+    READ_OK = 0;
+    READ_ERR_INVALID_FEATURE = 1;
+    READ_ERR_INVALID_RANGE = 2;
+}
+
+message ReadSlotsResponse {
+    ReadSlotsStatus status = 1;
+    repeated Slot slots = 2;
+}
+
+message WriteSlotRequest {
+    FeatureId feature = 1;
+    uint32 slot = 2;
+    oneof record {
+        Combo combo = 3;
+    }
+}
+
+enum WriteSlotResponse {
+    WRITE_OK = 0;
+    WRITE_ERR_INVALID_FEATURE = 1;
+    WRITE_ERR_INVALID_SLOT = 2;
+    WRITE_ERR_INVALID_KEYS = 3;
+    WRITE_ERR_INVALID_BEHAVIOR = 4;
+    WRITE_ERR_INVALID_PARAMETERS = 5;
+    WRITE_ERR_INVALID_LAYERS = 6;
+    WRITE_ERR_INVALID_TIMING = 7;
+    WRITE_ERR_GENERIC = 8;
+}
+
+message ClearSlotRequest {
+    FeatureId feature = 1;
+    uint32 slot = 2;
+}
+
+enum ClearSlotResponse {
+    CLEAR_OK = 0;
+    CLEAR_ERR_INVALID_FEATURE = 1;
+    CLEAR_ERR_INVALID_SLOT = 2;
+    CLEAR_ERR_GENERIC = 3;
+}
+
+message RestartRequest {
+    uint32 half = 1;
+}
+
+enum RestartResponse {
+    RESTART_SENT = 0;
+    RESTART_ERR_NOT_CONNECTED = 1;
+    RESTART_ERR_INVALID_HALF = 2;
+    RESTART_ERR_GENERIC = 3;
+}
