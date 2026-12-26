@@ -77,6 +77,17 @@ message Info {
     uint32 unreadable_records = 8;
     // Microseconds the last load of saved settings kept the key thread busy
     uint32 last_apply_us = 9;
+    // Absent when the firmware was built without an identity
+    FirmwareIdentity firmware = 10;
+}
+
+message FirmwareIdentity {
+    // Equal for two builds of the same sources
+    string build_id = 1;
+    // Seconds since 1970 in UTC, to tell which of two builds is newer
+    uint32 built_at = 2;
+    string variant = 3;
+    string board = 4;
 }
 
 // Fields 8 and 9 are kept for must hold and retro tap
