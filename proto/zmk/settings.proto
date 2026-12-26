@@ -206,7 +206,7 @@ message LayerOrder {
     bytes layer_order = 1;
 }
 
-// The parts of a record follow each other without a gap. Any error ends the restore.
+// The parts of a record follow each other without a gap. A write that answers an error status ends the restore.
 message RestoreWriteRequest {
     FeatureId feature = 1;
     uint32 slot = 2;
