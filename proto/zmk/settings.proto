@@ -9,6 +9,11 @@ message Request {
         WriteSlotRequest write_slot = 3;
         ClearSlotRequest clear_slot = 4;
         RestartRequest restart = 5;
+        BackupReadRequest backup_read = 6;
+        bool backup_read_order = 7;
+        bool restore_begin = 8;
+        RestoreWriteRequest restore_write = 9;
+        RestoreCommitRequest restore_commit = 10;
     }
 }
 
@@ -19,6 +24,11 @@ message Response {
         WriteSlotResponse write_slot = 3;
         ClearSlotResponse clear_slot = 4;
         RestartResponse restart = 5;
+        BackupReadResponse backup_read = 6;
+        LayerOrder backup_read_order = 7;
+        RestoreStatus restore_begin = 8;
+        RestoreStatus restore_write = 9;
+        RestoreCommitResponse restore_commit = 10;
     }
 }
 
@@ -56,6 +66,8 @@ message Limits {
     uint32 combo_window_min_ms = 4;
     uint32 combo_window_max_ms = 5;
     uint32 combo_idle_max_ms = 6;
+    // Most bytes of a record in one request or response. 0 or absent means no backup and no restore
+    uint32 record_chunk_bytes = 7;
 }
 
 message Half {
@@ -166,4 +178,75 @@ enum RestartResponse {
     RESTART_ERR_NOT_CONNECTED = 1;
     RESTART_ERR_INVALID_HALF = 2;
     RESTART_ERR_GENERIC = 3;
+}
+
+message BackupReadRequest {
+    FeatureId feature = 1;
+    uint32 slot = 2;
+    uint32 offset = 3;
+}
+
+enum BackupReadStatus {
+    BACKUP_READ_OK = 0;
+    BACKUP_READ_ERR_INVALID_FEATURE = 1;
+    BACKUP_READ_ERR_INVALID_SLOT = 2;
+    BACKUP_READ_ERR_INVALID_OFFSET = 3;
+}
+
+// A part of a record as a save would write it now. Reading ends a restore that is not committed.
+message BackupReadResponse {
+    BackupReadStatus status = 1;
+    // Size of the whole record with its CRC. 0 for a slot that needs no record
+    uint32 total_size = 2;
+    bytes data = 3;
+}
+
+// Always 32 bytes, the layer ids in order and then 0xFF
+message LayerOrder {
+    bytes layer_order = 1;
+}
+
+// The parts of a record follow each other without a gap. Any error ends the restore.
+message RestoreWriteRequest {
+    FeatureId feature = 1;
+    uint32 slot = 2;
+    uint32 offset = 3;
+    bytes data = 4;
+}
+
+// Replace and save all settings. A slot without a record gets its default.
+message RestoreCommitRequest {
+    bytes layer_order = 1;
+}
+
+message RestoreCommitResponse {
+    RestoreStatus status = 1;
+    // The record that is not valid, for RESTORE_ERR_INVALID_RECORD
+    uint32 feature = 2;
+    uint32 slot = 3;
+}
+
+enum RestoreStatus {
+    // After a commit the restored settings are in use and saved
+    RESTORE_OK = 0;
+
+    // Nothing changed
+    RESTORE_ERR_NO_SESSION = 1;
+    RESTORE_ERR_STORAGE = 2;
+    RESTORE_ERR_INVALID_FEATURE = 3;
+    RESTORE_ERR_INVALID_SLOT = 4;
+    RESTORE_ERR_INVALID_OFFSET = 5;
+    RESTORE_ERR_INVALID_RECORD = 6;
+    RESTORE_ERR_INVALID_ORDER = 7;
+    RESTORE_ERR_NO_UNLOCK_KEY = 8;
+    RESTORE_ERR_BUSY = 9;
+
+    // The keyboard uses the settings saved before the restore. Unsaved changes are gone.
+    RESTORE_ERR_SAVE_FAILED = 10;
+    RESTORE_ERR_NO_SPACE = 11;
+
+    // The restored settings are in use, but storage holds the ones saved before
+    RESTORE_ERR_NOT_SAVED = 12;
+    // The restored settings are in use, and it is not known which ones storage holds
+    RESTORE_ERR_SAVE_UNKNOWN = 13;
 }

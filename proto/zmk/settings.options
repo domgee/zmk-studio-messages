@@ -3,3 +3,7 @@ zmk.settings.Half.name max_size:16
 zmk.settings.FirmwareIdentity.build_id max_size:40
 zmk.settings.FirmwareIdentity.variant max_size:16
 zmk.settings.FirmwareIdentity.board max_size:16
+zmk.settings.BackupReadResponse.data max_size:160
+zmk.settings.LayerOrder.layer_order max_size:32
+zmk.settings.RestoreWriteRequest.data max_size:160
+zmk.settings.RestoreCommitRequest.layer_order max_size:32
