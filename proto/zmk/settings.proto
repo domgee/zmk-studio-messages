@@ -36,6 +36,9 @@ enum FeatureId {
     FEATURE_NONE = 0;
     FEATURE_KEYMAP = 1;
     FEATURE_COMBOS = 2;
+    FEATURE_KEY_ACTIONS = 3;
+    FEATURE_HOLD_TAP_GLOBAL = 4;
+    FEATURE_HOLD_TAP_POSITIONS = 5;
 }
 
 enum StorageState {
@@ -68,6 +71,13 @@ message Limits {
     uint32 combo_idle_max_ms = 6;
     // Most bytes of a record in one request or response. 0 or absent means no backup and no restore
     uint32 record_chunk_bytes = 7;
+    // Actions of one dual-function key. 0 or absent means the firmware has no such keys
+    uint32 key_actions_max = 8;
+    uint32 hold_tap_hold_min_ms = 9;
+    uint32 hold_tap_hold_max_ms = 10;
+    uint32 hold_tap_quick_tap_max_ms = 11;
+    uint32 hold_tap_prior_idle_max_ms = 12;
+    uint32 hold_tap_flow_max_ms = 13;
 }
 
 message Half {
@@ -91,6 +101,8 @@ message Info {
     uint32 last_apply_us = 9;
     // Absent when the firmware was built without an identity
     FirmwareIdentity firmware = 10;
+    // Behaviors that cannot be an action of a dual-function key
+    repeated uint32 key_action_refused_behaviors = 11 [packed = false];
 }
 
 message FirmwareIdentity {
@@ -113,10 +125,46 @@ message Combo {
     bool enabled = 7;
 }
 
+// Fields 3 to 5 are kept for tap and hold, double tap, and double tap and hold
+message KeyActions {
+    zmk.keymap.BehaviorBinding tap = 1;
+    zmk.keymap.BehaviorBinding hold = 2;
+}
+
+enum HoldTapMode {
+    HOLD_TAP_MODE_PERMISSIVE = 0;
+    HOLD_TAP_MODE_HOLD_ON_OTHER_KEY = 1;
+    HOLD_TAP_MODE_TIMEOUT_ONLY = 2;
+    // Only in the record of a key position
+    HOLD_TAP_MODE_USE_GLOBAL = 3;
+}
+
+enum HoldTapSwitch {
+    HOLD_TAP_SWITCH_OFF = 0;
+    HOLD_TAP_SWITCH_ON = 1;
+    // Only in the record of a key position
+    HOLD_TAP_SWITCH_USE_GLOBAL = 3;
+}
+
+// The record of a key position uses 65535 in a time for the global value
+message HoldTapOptions {
+    HoldTapMode mode = 1;
+    HoldTapSwitch chordal_hold = 2;
+    HoldTapSwitch speculative_hold = 3;
+    HoldTapSwitch retro_tapping = 4;
+    uint32 hold_ms = 5;
+    uint32 quick_tap_ms = 6;
+    uint32 prior_idle_ms = 7;
+    // Global record only
+    uint32 flow_ms = 8;
+}
+
 message Slot {
     uint32 slot = 1;
     oneof record {
         Combo combo = 2;
+        KeyActions key_actions = 3;
+        HoldTapOptions hold_tap_options = 4;
     }
 }
 
@@ -142,6 +190,8 @@ message WriteSlotRequest {
     uint32 slot = 2;
     oneof record {
         Combo combo = 3;
+        KeyActions key_actions = 4;
+        HoldTapOptions hold_tap_options = 5;
     }
 }
 
