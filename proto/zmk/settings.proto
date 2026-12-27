@@ -14,6 +14,7 @@ message Request {
         bool restore_begin = 8;
         RestoreWriteRequest restore_write = 9;
         RestoreCommitRequest restore_commit = 10;
+        LedPreviewRequest led_preview = 11;
     }
 }
 
@@ -29,9 +30,11 @@ message Response {
         RestoreStatus restore_begin = 8;
         RestoreStatus restore_write = 9;
         RestoreCommitResponse restore_commit = 10;
+        LedPreviewResponse led_preview = 11;
     }
 }
 
+// 9 is kept for LED effects
 enum FeatureId {
     FEATURE_NONE = 0;
     FEATURE_KEYMAP = 1;
@@ -39,6 +42,9 @@ enum FeatureId {
     FEATURE_KEY_ACTIONS = 3;
     FEATURE_HOLD_TAP_GLOBAL = 4;
     FEATURE_HOLD_TAP_POSITIONS = 5;
+    FEATURE_LED_COLORS = 6;
+    FEATURE_LED_PALETTE = 7;
+    FEATURE_LED_OPTIONS = 8;
 }
 
 enum StorageState {
@@ -78,6 +84,11 @@ message Limits {
     uint32 hold_tap_quick_tap_max_ms = 11;
     uint32 hold_tap_prior_idle_max_ms = 12;
     uint32 hold_tap_flow_max_ms = 13;
+    // Keys in the colours of a layer. 0 or absent means the firmware has no LED colours
+    uint32 led_key_count = 14;
+    uint32 led_palette_size = 15;
+    uint32 led_timeout_min_s = 16;
+    uint32 led_timeout_max_s = 17;
 }
 
 message Half {
@@ -159,12 +170,39 @@ message HoldTapOptions {
     uint32 flow_ms = 8;
 }
 
+// One byte for each key position, a palette index or 255 for no colour
+message LedLayerColors {
+    bytes colors = 1;
+}
+
+// Red, green and blue of each palette colour
+message LedPalette {
+    bytes rgb = 1;
+}
+
+// A colour is a palette index
+message LedOptions {
+    // Seconds without use until the LEDs turn off. 0 means never
+    uint32 timeout_s = 1;
+    // Keys that show the digits 0 to 9 of the battery percentage
+    repeated uint32 digit_positions = 2;
+    uint32 tens_color = 3;
+    uint32 ones_color = 4;
+    // For two equal digits
+    uint32 both_color = 5;
+    // 255 means off
+    uint32 background_color = 6;
+}
+
 message Slot {
     uint32 slot = 1;
     oneof record {
         Combo combo = 2;
         KeyActions key_actions = 3;
         HoldTapOptions hold_tap_options = 4;
+        LedLayerColors led_layer_colors = 5;
+        LedPalette led_palette = 6;
+        LedOptions led_options = 7;
     }
 }
 
@@ -192,6 +230,9 @@ message WriteSlotRequest {
         Combo combo = 3;
         KeyActions key_actions = 4;
         HoldTapOptions hold_tap_options = 5;
+        LedLayerColors led_layer_colors = 6;
+        LedPalette led_palette = 7;
+        LedOptions led_options = 8;
     }
 }
 
@@ -228,6 +269,19 @@ enum RestartResponse {
     RESTART_ERR_NOT_CONNECTED = 1;
     RESTART_ERR_INVALID_HALF = 2;
     RESTART_ERR_GENERIC = 3;
+}
+
+// Show a layer over the default layer while the app edits its colours. Nothing is stored.
+message LedPreviewRequest {
+    // False ends the preview
+    bool active = 1;
+    uint32 layer_id = 2;
+}
+
+enum LedPreviewResponse {
+    LED_PREVIEW_OK = 0;
+    LED_PREVIEW_ERR_INVALID_LAYER = 1;
+    LED_PREVIEW_ERR_GENERIC = 2;
 }
 
 message BackupReadRequest {

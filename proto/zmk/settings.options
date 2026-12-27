@@ -7,3 +7,6 @@ zmk.settings.BackupReadResponse.data max_size:160
 zmk.settings.LayerOrder.layer_order max_size:32
 zmk.settings.RestoreWriteRequest.data max_size:160
 zmk.settings.RestoreCommitRequest.layer_order max_size:32
+zmk.settings.LedLayerColors.colors max_size:128
+zmk.settings.LedPalette.rgb max_size:48
+zmk.settings.LedOptions.digit_positions max_count:10
